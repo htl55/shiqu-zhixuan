@@ -15,7 +15,7 @@
 | 5 | 小程序端 | 微信原生 WXML/WXSS/JS，页面齐全，`wx.request` 对接后端 | `app.js`（购物车/token 本地存储）、`utils/request.js`、7 个页面（index/detail/cart/orders/order-detail/login/mine）与样式 | 修复 `¥{{priceText}}` 重复货币符号；`&amp;` 改为纯文本；隐藏桌面 webview 滚动条；详情页按钮固定底部；购物车备注输入与取餐方式联动 | 微信开发者工具 2.02.2612020 模拟器真实运行 + `tools/e2e_wx.py` 10 步通过 |
 | 6 | H5 联调端 | 无开发者工具时也能完整联调同一套接口，页面与小程序一一对应 | `web/index.html`、`style.css`、`app.js`（hash 路由 + fetch 封装 + 本地 token / 购物车） | 补充「登录后回到购物车再提交」的引导；401 时保存 `loginRedirect` 返回原页面；toast / 空状态 / 加载态补齐 | `tools/e2e_h5.py` 9 步通过，截图存 `screenshots/h5/` |
 | 7 | 联调排障 | 记录 bug 与 AI 排查建议 | 逐项定位（见 `docs/联调问题记录.md` 12 条） | 每条都在本机复现并验证修复；无法自动化的部分（微信登录 / AppID）改为人工准备 | 修复后重跑 e2e 与 newman，32/32 通过 |
-| 8 | 文档与脱敏 | README、接口文档、E-R 图、报告所需截图，公开前脱敏 | 生成 README 骨架、接口文档、E-R 绘图脚本、终端风格截图脚本 | 逐条核对数字与源码一致；AppID 不写仓库（`project.config.json` 保持 `touristappid` 占位，`project.private.config.json` 入 `.gitignore`）；密码仅走环境变量 | 全仓库扫描姓名/学号/密码/本机路径；公开仓库不含个人 AppID |
+| 8 | 文档与脱敏 | README、接口文档、E-R 图、报告所需截图，公开前脱敏 | 生成 README 骨架、接口文档、E-R 绘图脚本，并在 Windows Terminal 中真实运行命令截取数据库与接口自测画面 | 逐条核对数字与源码一致；AppID 不写仓库（`project.config.json` 保持 `touristappid` 占位，`project.private.config.json` 入 `.gitignore`）；密码仅走环境变量 | 全仓库扫描姓名/学号/密码/本机路径；公开仓库不含个人 AppID |
 
 ## 二、AI 输出采纳与理解要点
 

@@ -28,7 +28,7 @@ H5 联调端（web/，同一套接口，浏览器可跑） ─┘
 |---|---|
 | 接口数量 | 13 个（认证 3、菜单 3、订单 6、健康检查 1） |
 | 数据库 | `shiqu_zhixuan` 5 张表：3 个用户、4 个分类、16 道菜品、8 笔订单（已完成 6 / 待取餐 1 / 已取消 1）、15 条订单明细 |
-| Postman 自测 | 集合 31 个请求，`newman` 执行 32 次 HTTP 请求（含越权用例内 1 次子请求），**32 条断言全部通过、0 失败**，平均响应 41 ms |
+| Postman 自测 | 集合 31 个请求，`newman` 执行 32 次 HTTP 请求（含越权用例内 1 次子请求），**32 条断言全部通过、0 失败**，平均响应 44 ms |
 | 微信小程序端 | 微信开发者工具 2.02.2612020 模拟器内真实跑通「浏览 → 详情 → 加购 → 登录 → 下单 → 订单 → 确认取餐」，`tools/e2e_wx.py` 10 步全通过 |
 | H5 联调端 | `tools/e2e_h5.py` 9 步全通过，下单金额 ¥64.00 与服务端计价一致 |
 | 下单事务 | 重复菜品合并、库存行锁（`SELECT ... FOR UPDATE`）、服务端计价、库存不足返回 409 且不落单 |
@@ -78,10 +78,10 @@ shiqu-zhixuan/
 │  └─ er_diagram.png            # 数据库 E-R 图
 ├─ screenshots/
 │  ├─ wx/                       # 微信开发者工具模拟器真实截图（00-10）
-│  ├─ db/                       # mysql 客户端真实查询渲染图（01-03）
-│  ├─ postman/                  # newman 真实输出渲染图（01-04）
+│  ├─ db/                       # Windows Terminal 中 mysql 客户端真实查询窗口截图（01-04）
+│  ├─ postman/                  # Windows Terminal 中 newman 真实运行窗口截图（01-04）
 │  └─ h5/                       # H5 联调端 Playwright 真实截图（01-09）
-├─ tools/                       # 联调 / 自测 / 截图脚本（e2e_h5.py、e2e_wx.py、wx_sim.py、make_*.py）
+├─ tools/                       # 联调 / 自测 / 文档脚本（e2e_h5.py、e2e_wx.py、wx_sim.py、make_er_diagram.py、make_postman_collection.py）
 ├─ README.md
 ├─ LICENSE                      # MIT
 ├─ requirements.txt             # 后端依赖
@@ -238,14 +238,21 @@ curl -s "http://127.0.0.1:5000/api/orders?status=待取餐&page=1&page_size=5" -
 #   "微信开发者工具.exe" --remote-debugging-port=9222
 .venv\Scripts\python.exe tools\e2e_wx.py
 
-# 重新渲染数据库 / 接口 / E-R 图截图
-set MYSQL_PASSWORD=你的密码
-.venv\Scripts\python.exe tools\make_db_shots.py
-.venv\Scripts\python.exe tools\make_postman_shot.py
+# 重新生成 E-R 图
 .venv\Scripts\python.exe tools\make_er_diagram.py
 ```
 
-> `tools/make_postman_shot.py` 默认会调用 `npx newman` 重新跑一遍集合（会新增 1 个测试用户和 1 笔订单），加 `--no-run` 可只渲染已有输出。`tools/e2e_*.py` 会真实创建订单，重置演示数据请重新执行 `sql/init.sql`。
+数据库与接口自测截图（`screenshots/db/`、`screenshots/postman/`）都是在 Windows Terminal 中直接运行真实命令后截取的窗口画面，复现方式：
+
+```bash
+# 接口自测（截图来源，完整输出另存于 screenshots/postman/newman_output.txt）
+npx --yes newman@6 run "postman/食趣智选-A3-接口自测.postman_collection.json" -e "postman/食趣智选-本地环境.postman_environment.json" --reporters cli
+
+# 数据库核对（截图来源，交互式 mysql 客户端）
+mysql -h127.0.0.1 -uroot -p -D shiqu_zhixuan --default-character-set=utf8mb4 -t
+```
+
+> `tools/e2e_*.py` 与 newman 都会真实创建订单 / 用户；重置演示数据请重新执行 `sql/init.sql`，或导入 `sql/dump.sql` 快照。
 
 ## 六、输入输出示例
 
@@ -412,7 +419,7 @@ mysql> SELECT status AS 状态, COUNT(*) AS 笔数, SUM(total_amount) AS 金额�
 +--------+------+----------+
 ```
 
-真实截图：`screenshots/db/01_数据库表与行数.png`、`02_菜品测试数据.png`、`03_订单与明细.png`。
+真实截图：`screenshots/db/01_数据库表与行数.png`、`02_菜品测试数据.png`、`03_订单与明细.png`、`04_外键约束.png`。
 
 ## 七、接口一览
 
@@ -491,7 +498,7 @@ mysql> SELECT status AS 状态, COUNT(*) AS 笔数, SUM(total_amount) AS 金额�
 | 接口断言（Postman 集合） | `postman/食趣智选-A3-接口自测.postman_collection.json` | 32 次请求 / 32 条断言全部通过、0 失败 |
 | H5 端到端 | `tools/e2e_h5.py` | 9 步通过：首页 → 分类 → 详情 → 加购 → 未登录拦截 → 登录 → 下单 → 订单列表 → 我的 → 确认取餐 |
 | 小程序端到端 | `tools/e2e_wx.py`（微信开发者工具模拟器） | 10 步通过：首页 → 分类 → 详情 → 数量 +1 → 加购 → 购物车 → 登录页 → 下单 → 确认取餐 → 订单列表 → 我的 |
-| 数据库核对 | `tools/make_db_shots.py` | 5 张表行数 3 / 4 / 16 / 8 / 15；订单状态 已完成 6（¥319.00）、待取餐 1（¥36.00）、已取消 1（¥24.00） |
+| 数据库核对 | `mysql` 客户端真实查询（截图见 `screenshots/db/`） | 5 张表行数 3 / 4 / 16 / 8 / 15；订单状态 已完成 6（¥319.00）、待取餐 1（¥36.00）、已取消 1（¥24.00） |
 
 端到端链路实际产生的两笔订单（`sql/dump.sql` 中可见）：
 
@@ -517,8 +524,8 @@ mysql> SELECT status AS 状态, COUNT(*) AS 笔数, SUM(total_amount) AS 金额�
 |---|---|
 | `screenshots/wx/00_微信开发者工具_模拟器运行.png` | 微信开发者工具 2.02.2612020 打开项目 `shiqu-zhixuan`，模拟器运行首页，底部显示页面路径 `pages/index/index` |
 | `screenshots/wx/01_点单首页.png` ~ `10_我的.png` | 模拟器渲染层逐页真实截图：首页、分类筛选、菜品详情、加入购物车、登录页、购物车、下单成功订单详情、确认取餐完成、订单列表、我的 |
-| `screenshots/db/01_数据库表与行数.png` ~ `03_订单与明细.png` | `mysql` 客户端真实查询输出：5 张表、外键、菜品测试数据、订单快照 |
-| `screenshots/postman/01_接口自测_健康检查与认证.png` ~ `04_接口自测_异常与汇总.png` | `newman` 真实运行输出：认证 / 菜单 / 订单 / 异常用例与 32/32 汇总 |
+| `screenshots/db/01_数据库表与行数.png` ~ `04_外键约束.png` | Windows Terminal 中 `mysql` 客户端真实查询窗口截图：5 张表与行数、菜品测试数据、订单快照、外键约束 |
+| `screenshots/postman/01_接口自测_健康检查与认证.png` ~ `04_接口自测_异常与汇总.png` | Windows Terminal 中 `newman` 真实运行窗口截图：认证 / 菜单 / 订单 / 异常用例与 32/32 汇总 |
 | `screenshots/h5/01_首页点单.png` ~ `09_订单已完成.png` | H5 联调端 Playwright 真实截图（390×844 手机视口） |
 | `docs/er_diagram.png` | 数据库 E-R 图 |
 
