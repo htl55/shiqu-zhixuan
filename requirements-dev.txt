@@ -1,0 +1,7 @@
+# 联调自测/截图工具依赖（仅运行 tools/ 下脚本时需要）
+-r requirements.txt
+requests==2.34.2
+playwright==1.66.1          # H5 端到端（复用本机 Chrome：channel="chrome"）
+websocket-client==1.9.2     # 连接微信开发者工具调试端口
+pillow==13.0.0              # E-R 图、终端风格截图
+numpy==2.6.0

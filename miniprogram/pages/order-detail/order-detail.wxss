@@ -1,0 +1,10 @@
+.order-total { color: #ea580c; font-weight: 700; font-size: 34rpx; }
+
+.action-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: flex; align-items: center; padding: 20rpx 28rpx calc(20rpx + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.97); border-top: 2rpx solid #e8ede9;
+}
+.action-bar .total { flex: 1; font-size: 22rpx; color: #7b8a80; }
+.action-bar .total-price { display: block; font-size: 38rpx; font-weight: 700; color: #ea580c; }
+.action-bar .btn { margin-left: 16rpx; }

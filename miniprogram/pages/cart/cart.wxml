@@ -1,0 +1,43 @@
+<block wx:if="{{cart.length > 0}}">
+  <view class="cart-list">
+    <view class="cart-item" wx:for="{{cart}}" wx:key="dish_id">
+      <view class="cart-emoji">{{item.emoji}}</view>
+      <view class="cart-info">
+        <view class="cart-name">{{item.name}}</view>
+        <view class="cart-price">{{item.priceText}}</view>
+      </view>
+      <view class="qty-stepper">
+        <view class="qty-btn" bindtap="dec" data-idx="{{index}}">−</view>
+        <view class="qty-num">{{item.quantity}}</view>
+        <view class="qty-btn" bindtap="inc" data-idx="{{index}}">+</view>
+      </view>
+      <view class="cart-remove" bindtap="remove" data-idx="{{index}}">✕</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="form-row">
+      <text class="form-label">取餐方式</text>
+      <view class="seg">
+        <view class="seg-btn {{pickup === '自提' ? 'active' : ''}}" bindtap="setPickup" data-val="自提">到店自提</view>
+        <view class="seg-btn {{pickup === '堂食' ? 'active' : ''}}" bindtap="setPickup" data-val="堂食">堂食</view>
+      </view>
+    </view>
+    <view class="form-row">
+      <text class="form-label">订单备注</text>
+      <input class="remark-input" placeholder="口味偏好、少冰等（选填）" maxlength="100" value="{{remark}}" bindinput="onRemark" />
+    </view>
+  </view>
+
+  <view class="action-bar">
+    <view class="total">共 {{count}} 件<text class="total-price">{{totalText}}</text></view>
+    <button class="btn btn-primary" disabled="{{submitting}}" bindtap="submit">{{submitting ? '提交中…' : '提交订单'}}</button>
+  </view>
+</block>
+
+<view wx:else class="empty">
+  <text class="empty-emoji">🛒</text>
+  <view>购物车还是空的</view>
+  <view class="muted" style="margin-top: 8rpx;">去挑几样喜欢的轻食吧</view>
+  <button class="btn btn-primary btn-sm" style="margin-top: 32rpx;" bindtap="goHome">去点单</button>
+</view>

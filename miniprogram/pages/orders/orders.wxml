@@ -1,0 +1,48 @@
+<block wx:if="{{loggedIn}}">
+  <scroll-view class="order-tabs" scroll-x="{{true}}">
+    <view wx:for="{{statuses}}" wx:key="*this" class="chip {{status === item ? 'active' : ''}}" bindtap="onTab" data-status="{{item}}">{{item || '全部'}}</view>
+  </scroll-view>
+
+  <view class="order-card" wx:for="{{orders}}" wx:key="id">
+    <view class="order-head">
+      <text class="order-no">{{item.order_no}}</text>
+      <text class="status {{item.statusClass}}">{{item.status}}</text>
+    </view>
+    <view class="order-items">
+      <view class="order-item" wx:for="{{item.items}}" wx:for-item="it" wx:key="dish_id">
+        <text class="oi-emoji">{{it.emoji}}</text>
+        <text class="oi-name">{{it.dish_name}}</text>
+        <text class="oi-qty">×{{it.quantity}}</text>
+        <text>{{it.subtotalText}}</text>
+      </view>
+    </view>
+    <view class="order-foot">
+      <text>{{item.createdText}} · {{item.pickup_type}} · 共 {{item.total_count}} 份</text>
+      <text>合计<text class="order-foot-amount">{{item.totalText}}</text></text>
+    </view>
+    <view class="order-actions">
+      <button class="mini-btn" bindtap="goDetail" data-id="{{item.id}}">查看详情</button>
+      <block wx:if="{{item.status === '待取餐'}}">
+        <button class="mini-btn" bindtap="cancel" data-id="{{item.id}}">取消订单</button>
+        <button class="mini-btn mini-btn-primary" bindtap="finish" data-id="{{item.id}}">确认取餐</button>
+      </block>
+    </view>
+  </view>
+
+  <view wx:if="{{!loading && orders.length === 0}}" class="empty">
+    <text class="empty-emoji">🧾</text>
+    <view>暂无{{status ? '「' + status + '」' : ''}}订单</view>
+    <button class="btn btn-primary btn-sm" style="margin-top: 32rpx;" bindtap="goHome">去点单</button>
+  </view>
+
+  <view wx:if="{{orders.length > 0}}" class="list-foot">
+    <view wx:if="{{page < pages}}" class="load-more" bindtap="loadMore">加载更多（{{orders.length}}/{{total}}）</view>
+    <text wx:else class="list-end">— 共 {{total}} 笔订单 —</text>
+  </view>
+</block>
+
+<view wx:else class="empty">
+  <text class="empty-emoji">🔐</text>
+  <view>登录后查看我的订单</view>
+  <button class="btn btn-primary btn-sm" style="margin-top: 32rpx;" bindtap="goLogin">去登录</button>
+</view>

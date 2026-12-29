@@ -1,0 +1,2 @@
+/* 首页样式已集中在 app.wxss，这里仅做页面级微调 */
+.hero { padding-bottom: 40rpx; }

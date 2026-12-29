@@ -1,0 +1,55 @@
+<view class="hero">
+  <view class="hero-tag">HEALTHY · FRESH · 校园轻食</view>
+  <view class="hero-title">今天也要好好吃饭</view>
+  <view class="hero-sub">现点现做 · 低卡轻负担 · 到店自提免排队</view>
+  <view class="searchbar">
+    <text class="search-icon">🔍</text>
+    <input class="search-input" placeholder="搜索菜品或标签，如 鸡胸、低卡" value="{{keyword}}" bindinput="onKeywordInput" bindconfirm="onSearch" confirm-type="search" />
+    <text wx:if="{{keyword}}" class="search-clear" bindtap="clearKeyword">清除</text>
+  </view>
+</view>
+
+<scroll-view class="chips" scroll-x="{{true}}" enable-flex="{{false}}">
+  <view class="chip {{categoryId === 0 ? 'active' : ''}}" bindtap="onCategoryTap" data-id="0" data-name="全部菜品">全部</view>
+  <view wx:for="{{categories}}" wx:key="id" class="chip {{categoryId === item.id ? 'active' : ''}}" bindtap="onCategoryTap" data-id="{{item.id}}" data-name="{{item.name}}">{{item.icon}} {{item.name}}</view>
+</scroll-view>
+
+<block wx:if="{{!keyword}}">
+  <view class="section-title"><text>今日推荐</text><text class="section-note">低卡又好吃</text></view>
+  <scroll-view class="rec-scroll" scroll-x="{{true}}">
+    <view class="rec-card" wx:for="{{recommend}}" wx:key="id" bindtap="goDetail" data-id="{{item.id}}">
+      <view class="rec-thumb">{{item.emoji}}</view>
+      <view class="rec-name">{{item.name}}</view>
+      <view class="rec-meta"><text class="price">{{item.priceText}}</text><text class="kcal">{{item.kcal}}kcal</text></view>
+    </view>
+  </scroll-view>
+</block>
+
+<view class="section-title"><text>{{listTitle}}</text><text class="section-note">共 {{total}} 道</text></view>
+
+<view class="dish-list">
+  <view class="dish-card" wx:for="{{dishes}}" wx:key="id" bindtap="goDetail" data-id="{{item.id}}">
+    <view class="dish-thumb">{{item.emoji}}</view>
+    <view class="dish-info">
+      <view class="dish-name">{{item.name}}<text wx:if="{{item.is_recommend}}" class="badge-rec">推荐</text></view>
+      <view class="dish-desc">{{item.description}}</view>
+      <view class="dish-tags">
+        <text class="tag" wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
+      </view>
+      <view class="dish-bottom">
+        <view><text class="price">{{item.priceText}}</text><text class="kcal">{{item.kcal}} kcal · 已售{{item.sales}}</text></view>
+        <view class="add-btn" catchtap="addCart" data-id="{{item.id}}">+</view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{!loading && dishes.length === 0}}" class="empty">
+  <text class="empty-emoji">🥲</text>
+  <text>没有找到相关菜品，换个关键词试试</text>
+</view>
+
+<view wx:if="{{dishes.length > 0}}" class="list-foot">
+  <view wx:if="{{page < pages}}" class="load-more" bindtap="loadMore">加载更多（{{dishes.length}}/{{total}}）</view>
+  <text wx:else class="list-end">— 已经到底啦，共 {{total}} 道菜品 —</text>
+</view>

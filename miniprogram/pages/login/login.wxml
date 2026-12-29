@@ -1,0 +1,26 @@
+<view class="login-wrap">
+  <view class="login-logo">🥗</view>
+  <view class="login-title">{{mode === 'login' ? '欢迎回来' : '注册新账号'}}</view>
+  <view class="login-sub">登录后即可下单、查看订单</view>
+
+  <view class="field">
+    <view class="field-label">用户名</view>
+    <input class="field-input" placeholder="3~20 位字母、数字或下划线" value="{{username}}" bindinput="onUsername" />
+  </view>
+  <view class="field">
+    <view class="field-label">密码</view>
+    <input class="field-input" password="{{true}}" placeholder="6~32 位" value="{{password}}" bindinput="onPassword" />
+  </view>
+  <view class="field" wx:if="{{mode === 'register'}}">
+    <view class="field-label">昵称</view>
+    <input class="field-input" placeholder="怎么称呼你（选填）" value="{{nickname}}" bindinput="onNickname" />
+  </view>
+
+  <button class="btn btn-primary btn-block" style="margin-top: 32rpx;" disabled="{{submitting}}" bindtap="submit">{{mode === 'login' ? '登录' : '注册并登录'}}</button>
+
+  <view class="login-tip">
+    <text>{{mode === 'login' ? '还没有账号？' : '已有账号？'}}</text>
+    <text class="link-btn" bindtap="switchMode">{{mode === 'login' ? '注册一个' : '去登录'}}</text>
+  </view>
+  <view class="login-tip">演示账号：xiaolan / demo1234　<text class="link-btn" bindtap="demoFill">一键填入</text></view>
+</view>

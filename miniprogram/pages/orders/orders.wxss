@@ -1,0 +1,2 @@
+/* 订单列表样式主要在 app.wxss，这里微调 tab 间距 */
+.order-tabs .chip { margin-right: 16rpx; }

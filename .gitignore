@@ -1,0 +1,30 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.env
+.env.*
+
+# ---------- IDE / 系统 ----------
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# ---------- 微信开发者工具本地私有配置（可能包含个人 AppID / 本机设置，禁止提交） ----------
+miniprogram/project.private.config.json
+miniprogram/.idea/
+
+# ---------- 构建 / 依赖缓存 ----------
+node_modules/
+npm-cache/
+dist/
+build/
+exports/
+
+# ---------- 日志 ----------
+*.log
+!logs/*.log

@@ -1,0 +1,154 @@
+newman
+
+食趣智选 API 自测（实训 A3）
+
+□ 01 健康检查
+└ 健康检查 - 数据库连接正常
+  GET http://127.0.0.1:5000/api/health [200 OK, 269B, 21ms]
+  √  HTTP 200 且 code=0
+  √  database=connected 且 MySQL 8.0.28
+
+□ 02 认证鉴权
+└ 登录 - 演示账号 xiaolan 成功并保存 token
+  POST http://127.0.0.1:5000/api/auth/login [200 OK, 547B, 300ms]
+  √  登录成功返回 token
+
+└ 登录 - 密码错误返回 40103
+  POST http://127.0.0.1:5000/api/auth/login [401 UNAUTHORIZED, 240B, 273ms]
+  √  HTTP 401 且业务码 40103
+
+└ 注册 - 新用户 newman_时间戳
+  POST http://127.0.0.1:5000/api/auth/register [201 CREATED, 342B, 306ms]
+  √  注册成功 201 且返回用户信息
+
+└ 注册 - 重复用户名返回 40901
+  POST http://127.0.0.1:5000/api/auth/register [409 CONFLICT, 246B, 6ms]
+  √  用户已存在 409 / 40901
+
+└ 个人资料 - 携带 token
+  GET http://127.0.0.1:5000/api/auth/profile [200 OK, 379B, 6ms]
+  √  返回当前用户与订单状态统计
+
+└ 个人资料 - 未携带 token 返回 40101
+  GET http://127.0.0.1:5000/api/auth/profile [401 UNAUTHORIZED, 280B, 3ms]
+  √  未登录 401 / 40101
+
+└ 个人资料 - token 非法返回 40102
+  GET http://127.0.0.1:5000/api/auth/profile [401 UNAUTHORIZED, 246B, 3ms]
+  √  无效 token 401 / 40102
+
+□ 03 菜单接口
+└ 分类列表 - 4 个分类且带菜品数
+  GET http://127.0.0.1:5000/api/categories [200 OK, 507B, 5ms]
+  √  4 个分类，首项为能量碗且 dish_count=4
+
+└ 菜品列表 - 分页 page=1&page_size=6
+  GET http://127.0.0.1:5000/api/dishes?page=1&page_size=6 [200 OK, 2.05kB, 7ms]
+  √  total=16 / pages=3 / 本页 6 条
+
+└ 菜品列表 - 分类+关键词+价格升序
+  GET http://127.0.0.1:5000/api/dishes?category_id=2&keyword=沙拉&sort=price_asc&page_size=10 [200 OK, 1.48kB, 8ms]
+  √  命中 4 个沙拉且按价格升序
+
+└ 菜品列表 - 今日推荐 recommend=1
+  GET http://127.0.0.1:5000/api/dishes?recommend=1&page_size=10 [200 OK, 1.78kB, 5ms]
+  √  推荐菜品 5 道且 is_recommend 均为 true
+
+└ 菜品详情 - id=1 返回名称/热量/标签
+  GET http://127.0.0.1:5000/api/dishes/1 [200 OK, 501B, 4ms]
+  √  照烧鸡胸能量碗 / 26 元 / 420 kcal
+
+└ 菜品详情 - 不存在返回 40401
+  GET http://127.0.0.1:5000/api/dishes/999 [404 NOT FOUND, 245B, 5ms]
+  √  不存在的菜品 404 / 40401
+
+□ 04 订单链路
+└ 下单 - 2 份照烧鸡胸 + 1 份鲜榨橙汁
+  POST http://127.0.0.1:5000/api/orders [201 CREATED, 676B, 23ms]
+  √  下单成功 201，服务端计价 64.00 / 3 份
+
+└ 订单列表 - 按状态筛选待取餐
+  GET http://127.0.0.1:5000/api/orders?status=待取餐&page=1&page_size=5 [200 OK, 1.21kB, 9ms]
+  √  待取餐列表包含刚创建的订单
+
+└ 订单列表 - 分页 page_size=2
+  GET http://127.0.0.1:5000/api/orders?page=1&page_size=2 [200 OK, 1.23kB, 8ms]
+  √  每页 2 条且 total ≥ 2
+
+└ 订单详情 - 校验订单号与明细
+  GET http://127.0.0.1:5000/api/orders/102 [200 OK, 666B, 6ms]
+  √  订单号一致且包含 2 条明细
+
+└ 确认取餐 - 待取餐 → 已完成
+  POST http://127.0.0.1:5000/api/orders/102/finish [200 OK, 691B, 21ms]
+  √  状态变为已完成且写入 finished_at
+
+└ 取消订单 - 已完成订单不可取消 40903
+  POST http://127.0.0.1:5000/api/orders/102/cancel [409 CONFLICT, 321B, 6ms]
+  √  409 / 40903 且提示当前状态
+
+└ 下单 - 库存不足返回 40902
+  POST http://127.0.0.1:5000/api/orders [409 CONFLICT, 298B, 6ms]
+  √  合并后 40 份超过库存 20，返回 409 / 40902
+
+└ 下单 - 参数校验 items 为空 40001
+  POST http://127.0.0.1:5000/api/orders [400 BAD REQUEST, 278B, 5ms]
+  √  400 / 40001
+
+└ 下单 - 未登录返回 40101
+  POST http://127.0.0.1:5000/api/orders [401 UNAUTHORIZED, 280B, 3ms]
+  √  401 / 40101
+
+└ 越权访问 - 用户 xiaqing 查看 xiaolan 的订单 40301
+  POST http://127.0.0.1:5000/api/auth/login [200 OK, 547B, 269ms]
+  √  登录 xiaqing 并用其 token 访问他人订单
+  GET http://127.0.0.1:5000/api/orders/102 [403 FORBIDDEN, 240B, 6ms]
+
+□ 05 分页与统一异常
+└ 分页 - page=0 返回 40001
+  GET http://127.0.0.1:5000/api/dishes?page=0 [400 BAD REQUEST, 250B, 3ms]
+  √  400 / 40001
+
+└ 分页 - page_size=100 超过上限返回 40001
+  GET http://127.0.0.1:5000/api/dishes?page_size=100 [400 BAD REQUEST, 255B, 2ms]
+  √  400 / 40001
+
+└ 校验 - sort 非法返回 40001
+  GET http://127.0.0.1:5000/api/dishes?sort=unknown [400 BAD REQUEST, 267B, 3ms]
+  √  400 / 40001
+
+└ 异常 - 不存在的接口返回 40401
+  GET http://127.0.0.1:5000/api/not-exist [404 NOT FOUND, 237B, 3ms]
+  √  404 / 40401 且为 JSON
+
+└ 异常 - 方法不允许返回 40501
+  DELETE http://127.0.0.1:5000/api/dishes/1 [405 METHOD NOT ALLOWED, 246B, 4ms]
+  √  405 / 40501
+
+└ 异常 - 请求体非 JSON 返回 40001
+  POST http://127.0.0.1:5000/api/auth/login [400 BAD REQUEST, 254B, 3ms]
+  √  400 / 40001
+
+└ 统计 - 订单状态统计接口
+  GET http://127.0.0.1:5000/api/orders/stats [200 OK, 259B, 5ms]
+  √  返回 待取餐/已完成/已取消/全部 四个字段
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                32 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                31 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 0 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                32 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 3.8s                                       │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 11.83kB (approx)                          │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 41ms [min: 2ms, max: 306ms, s.d.: 93ms] │
+└────────────────────────────────────────────────────────────────┘

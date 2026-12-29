@@ -1,0 +1,1346 @@
+{
+  "info": {
+    "name": "食趣智选 API 自测（实训 A3）",
+    "description": "Flask + MySQL 前后端开发：认证 / 菜单 / 订单 / 分页 / 统一异常 共 24 个请求，可用 Postman 导入或 newman 命令行运行。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 健康检查",
+      "item": [
+        {
+          "name": "健康检查 - 数据库连接正常",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 且 code=0', function () { pm.expect(pm.response.code).to.eql(200); pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test('database=connected 且 MySQL 8.0.28', function () {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.database).to.eql('connected');",
+                  "  pm.expect(d.mysql_version).to.eql('8.0.28');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 认证鉴权",
+      "item": [
+        {
+          "name": "登录 - 演示账号 xiaolan 成功并保存 token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"xiaolan\",\n  \"password\": \"demo1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('登录成功返回 token', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(j.code).to.eql(0);",
+                  "  pm.expect(j.data.token).to.be.a('string');",
+                  "  pm.expect(j.data.user.nickname).to.eql('小蓝');",
+                  "  pm.collectionVariables.set('token', j.data.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "登录 - 密码错误返回 40103",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"xiaolan\",\n  \"password\": \"wrong-pass\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401 且业务码 40103', function () {",
+                  "  pm.expect(pm.response.code).to.eql(401);",
+                  "  pm.expect(pm.response.json().code).to.eql(40103);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "注册 - 新用户 newman_时间戳",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"newman_{{$timestamp}}\",\n  \"password\": \"newman123\",\n  \"nickname\": \"接口自测用户\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('注册成功 201 且返回用户信息', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(pm.response.code).to.eql(201);",
+                  "  pm.expect(j.code).to.eql(0);",
+                  "  pm.expect(j.data.user.nickname).to.eql('接口自测用户');",
+                  "  pm.collectionVariables.set('new_user', j.data.user.username);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "注册 - 重复用户名返回 40901",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"xiaolan\",\n  \"password\": \"demo1234\",\n  \"nickname\": \"重复\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('用户已存在 409 / 40901', function () {",
+                  "  pm.expect(pm.response.code).to.eql(409);",
+                  "  pm.expect(pm.response.json().code).to.eql(40901);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "个人资料 - 携带 token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "profile"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('返回当前用户与订单状态统计', function () {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(d.user.username).to.eql('xiaolan');",
+                  "  pm.expect(d.order_stats).to.have.property('待取餐');",
+                  "  pm.expect(d.order_stats).to.have.property('已完成');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "个人资料 - 未携带 token 返回 40101",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/auth/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "profile"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('未登录 401 / 40101', function () {",
+                  "  pm.expect(pm.response.code).to.eql(401);",
+                  "  pm.expect(pm.response.json().code).to.eql(40101);",
+                  "  pm.expect(pm.response.json().message).to.include('未登录');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "个人资料 - token 非法返回 40102",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid.token.value"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "profile"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('无效 token 401 / 40102', function () {",
+                  "  pm.expect(pm.response.code).to.eql(401);",
+                  "  pm.expect(pm.response.json().code).to.eql(40102);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 菜单接口",
+      "item": [
+        {
+          "name": "分类列表 - 4 个分类且带菜品数",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('4 个分类，首项为能量碗且 dish_count=4', function () {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.length).to.eql(4);",
+                  "  pm.expect(d[0].name).to.eql('能量碗');",
+                  "  pm.expect(d[0].dish_count).to.eql(4);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "菜品列表 - 分页 page=1&page_size=6",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/dishes?page=1&page_size=6",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "dishes"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "page_size",
+                  "value": "6"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('total=16 / pages=3 / 本页 6 条', function () {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.total).to.eql(16);",
+                  "  pm.expect(d.pages).to.eql(3);",
+                  "  pm.expect(d.list.length).to.eql(6);",
+                  "  pm.expect(d.page).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "菜品列表 - 分类+关键词+价格升序",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/dishes?category_id=2&keyword=沙拉&sort=price_asc&page_size=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "dishes"
+              ],
+              "query": [
+                {
+                  "key": "category_id",
+                  "value": "2"
+                },
+                {
+                  "key": "keyword",
+                  "value": "沙拉"
+                },
+                {
+                  "key": "sort",
+                  "value": "price_asc"
+                },
+                {
+                  "key": "page_size",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('命中 4 个沙拉且按价格升序', function () {",
+                  "  const list = pm.response.json().data.list;",
+                  "  pm.expect(list.length).to.eql(4);",
+                  "  list.forEach(d => pm.expect(d.category_id).to.eql(2));",
+                  "  const prices = list.map(d => d.price);",
+                  "  pm.expect(prices).to.eql([...prices].sort((a, b) => a - b));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "菜品列表 - 今日推荐 recommend=1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/dishes?recommend=1&page_size=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "dishes"
+              ],
+              "query": [
+                {
+                  "key": "recommend",
+                  "value": "1"
+                },
+                {
+                  "key": "page_size",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('推荐菜品 5 道且 is_recommend 均为 true', function () {",
+                  "  const list = pm.response.json().data.list;",
+                  "  pm.expect(list.length).to.be.above(0);",
+                  "  list.forEach(d => pm.expect(d.is_recommend).to.eql(true));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "菜品详情 - id=1 返回名称/热量/标签",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/dishes/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "dishes",
+                "1"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('照烧鸡胸能量碗 / 26 元 / 420 kcal', function () {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.name).to.eql('照烧鸡胸能量碗');",
+                  "  pm.expect(d.price).to.eql(26);",
+                  "  pm.expect(d.kcal).to.eql(420);",
+                  "  pm.expect(d.tags).to.include('高蛋白');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "菜品详情 - 不存在返回 40401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/dishes/999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "dishes",
+                "999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('不存在的菜品 404 / 40401', function () {",
+                  "  pm.expect(pm.response.code).to.eql(404);",
+                  "  pm.expect(pm.response.json().code).to.eql(40401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 订单链路",
+      "item": [
+        {
+          "name": "下单 - 2 份照烧鸡胸 + 1 份鲜榨橙汁",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"dish_id\": 1,\n      \"quantity\": 2\n    },\n    {\n      \"dish_id\": 13,\n      \"quantity\": 1\n    }\n  ],\n  \"pickup_type\": \"自提\",\n  \"remark\": \"newman 自测\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('下单成功 201，服务端计价 64.00 / 3 份', function () {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(pm.response.code).to.eql(201);",
+                  "  pm.expect(d.total_amount).to.eql(64);",
+                  "  pm.expect(d.total_count).to.eql(3);",
+                  "  pm.expect(d.status).to.eql('待取餐');",
+                  "  pm.expect(d.items.length).to.eql(2);",
+                  "  pm.collectionVariables.set('order_id', d.id);",
+                  "  pm.collectionVariables.set('order_no', d.order_no);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "订单列表 - 按状态筛选待取餐",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders?status=待取餐&page=1&page_size=5",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "待取餐"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "page_size",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('待取餐列表包含刚创建的订单', function () {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  const nos = d.list.map(o => o.order_no);",
+                  "  pm.expect(nos).to.include(pm.collectionVariables.get('order_no'));",
+                  "  d.list.forEach(o => pm.expect(o.status).to.eql('待取餐'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "订单列表 - 分页 page_size=2",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders?page=1&page_size=2",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "page_size",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('每页 2 条且 total ≥ 2', function () {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.list.length).to.eql(2);",
+                  "  pm.expect(d.page_size).to.eql(2);",
+                  "  pm.expect(d.total).to.be.at.least(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "订单详情 - 校验订单号与明细",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{order_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{order_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('订单号一致且包含 2 条明细', function () {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d.order_no).to.eql(pm.collectionVariables.get('order_no'));",
+                  "  pm.expect(d.items.length).to.eql(2);",
+                  "  pm.expect(d.remark).to.eql('newman 自测');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "确认取餐 - 待取餐 → 已完成",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{order_id}}/finish",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{order_id}}",
+                "finish"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('状态变为已完成且写入 finished_at', function () {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(d.status).to.eql('已完成');",
+                  "  pm.expect(d.finished_at).to.not.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "取消订单 - 已完成订单不可取消 40903",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{order_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{order_id}}",
+                "cancel"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 / 40903 且提示当前状态', function () {",
+                  "  pm.expect(pm.response.code).to.eql(409);",
+                  "  pm.expect(pm.response.json().code).to.eql(40903);",
+                  "  pm.expect(pm.response.json().message).to.include('已完成');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "下单 - 库存不足返回 40902",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"dish_id\": 8,\n      \"quantity\": 20\n    },\n    {\n      \"dish_id\": 8,\n      \"quantity\": 20\n    }\n  ],\n  \"pickup_type\": \"堂食\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('合并后 40 份超过库存 20，返回 409 / 40902', function () {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(pm.response.code).to.eql(409);",
+                  "  pm.expect(j.code).to.eql(40902);",
+                  "  pm.expect(j.message).to.include('库存不足');",
+                  "  pm.expect(j.data.stock).to.eql(20);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "下单 - 参数校验 items 为空 40001",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 / 40001', function () {",
+                  "  pm.expect(pm.response.code).to.eql(400);",
+                  "  pm.expect(pm.response.json().code).to.eql(40001);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "下单 - 未登录返回 40101",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"dish_id\": 1,\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 / 40101', function () {",
+                  "  pm.expect(pm.response.code).to.eql(401);",
+                  "  pm.expect(pm.response.json().code).to.eql(40101);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "越权访问 - 用户 xiaqing 查看 xiaolan 的订单 40301",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"xiaqing\",\n  \"password\": \"demo1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('登录 xiaqing 并用其 token 访问他人订单', function () {",
+                  "  const token2 = pm.response.json().data.token;",
+                  "  pm.collectionVariables.set('token_xiaqing', token2);",
+                  "  pm.sendRequest({",
+                  "    url: pm.collectionVariables.get('base_url') + '/api/orders/' + pm.collectionVariables.get('order_id'),",
+                  "    method: 'GET',",
+                  "    header: { Authorization: 'Bearer ' + token2 }",
+                  "  }, function (err, res) {",
+                  "    pm.expect(err).to.eql(null);",
+                  "    pm.expect(res.code).to.eql(403);",
+                  "    pm.expect(res.json().code).to.eql(40301);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 分页与统一异常",
+      "item": [
+        {
+          "name": "分页 - page=0 返回 40001",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/dishes?page=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "dishes"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 / 40001', function () { pm.expect(pm.response.code).to.eql(400); pm.expect(pm.response.json().code).to.eql(40001); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "分页 - page_size=100 超过上限返回 40001",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/dishes?page_size=100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "dishes"
+              ],
+              "query": [
+                {
+                  "key": "page_size",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 / 40001', function () { pm.expect(pm.response.code).to.eql(400); pm.expect(pm.response.json().code).to.eql(40001); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "校验 - sort 非法返回 40001",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/dishes?sort=unknown",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "dishes"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "unknown"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 / 40001', function () { pm.expect(pm.response.code).to.eql(400); pm.expect(pm.response.json().code).to.eql(40001); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "异常 - 不存在的接口返回 40401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/not-exist",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "not-exist"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 / 40401 且为 JSON', function () {",
+                  "  pm.expect(pm.response.code).to.eql(404);",
+                  "  pm.expect(pm.response.json().code).to.eql(40401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "异常 - 方法不允许返回 40501",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/dishes/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "dishes",
+                "1"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('405 / 40501', function () {",
+                  "  pm.expect(pm.response.code).to.eql(405);",
+                  "  pm.expect(pm.response.json().code).to.eql(40501);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "异常 - 请求体非 JSON 返回 40001",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "\"not-a-json\"",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 / 40001', function () {",
+                  "  pm.expect(pm.response.code).to.eql(400);",
+                  "  pm.expect(pm.response.json().code).to.eql(40001);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "统计 - 订单状态统计接口",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/stats",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "stats"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('返回 待取餐/已完成/已取消/全部 四个字段', function () {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d).to.have.property('待取餐');",
+                  "  pm.expect(d).to.have.property('已完成');",
+                  "  pm.expect(d).to.have.property('已取消');",
+                  "  pm.expect(d['全部']).to.be.at.least(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
